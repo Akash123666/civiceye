@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivicEye - AI Urban Audit</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f4f7f6; color: #333; }
+        .header { background: #2c3e50; color: white; padding: 15px; text-align: center; }
+        .main-container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+        #map { height: 450px; width: 100%; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .report-box { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        h2 { color: #2c3e50; margin-top: 0; }
+        select, input, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; font-size: 16px; }
+        button { background: #27ae60; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #219150; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>📍 CivicEye: Smart City Audit</h1>
+    </div>
+
+    <div class="main-container">
+        <div id="map"></div>
+
+        <div class="report-box">
+            <h2>Report an Issue</h2>
+            <form action="/submit" method="POST" enctype="multipart/form-data">
+                <input type="hidden" id="lat" name="lat">
+                <input type="hidden" id="lon" name="lon">
+                
+                <label>Issue Category:</label>
+                <select name="category" required>
+                    <option value="Pothole">Pothole (Gadda)</option>
+                    <option value="Garbage">Garbage (Kachra)</option>
+                    <option value="Drainage">Open Drainage</option>
+                    <option value="Streetlight">Streetlight Issue</option>
+                </select>
+
+                <label>Capture/Upload Evidence:</label>
+                <input type="file" name="image" accept="image/*" required>
+                
+                <button type="submit">Submit Evidence to Authorities</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Default map view (India)
+        var map = L.map('map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Get current location automatically
+        navigator.geolocation.getCurrentPosition(function(position) {
+            var lat = position.coords.latitude;
+            var lon = position.coords.longitude;
+            document.getElementById('lat').value = lat;
+            document.getElementById('lon').value = lon;
+            
+            map.setView([lat, lon], 15);
+            L.circle([lat, lon], {radius: 200, color: 'blue'}).addTo(map).bindPopup("Your Location").openPopup();
+        });
+
+        // Load existing markers from database
+        fetch('/get_reports')
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(report => {
+                    var marker = L.marker([report.lat, report.lon]).addTo(map);
+                    marker.bindPopup(`
+                        <div style="text-align:center">
+                            <b>${report.cat}</b><br>
+                            <img src="/static/uploads/${report.img}" width="120" style="margin-top:5px; border-radius:5px">
+                        </div>
+                    `);
+                });
+            });
+    </script>
+</body>
+</html>
